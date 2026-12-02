@@ -8,7 +8,7 @@ const { BotDriver } = require('botium-core')
 const StreamZip = require('node-stream-zip')
 const debug = require('debug')('botium-connector-dialogflowcx-intents')
 const Capabilities = require('./Capabilities')
-const { isCommandPage, getList } = require('./helper')
+const { isCommandPage, getList, describeError } = require('./helper')
 const { struct } = require('../structJson')
 const { downloadChatbot } = require('./api')
 
@@ -851,7 +851,7 @@ const exportDialogflowCXIntents = async ({ caps = {}, deleteOldUtterances }, { u
         }
       }
     } catch (err) {
-      throw new Error(`Dialogflow CX API download current intents failed: ${err && err.message}`)
+      throw new Error(await describeError(err, 'Dialogflow CX API download current intents failed', container.pluginInstance.sessionOpts))
     }
 
     for (const newStruct of (utterances || [])) {
@@ -872,7 +872,7 @@ const exportDialogflowCXIntents = async ({ caps = {}, deleteOldUtterances }, { u
             }
           })
         } catch (err) {
-          throw new Error(`Dialogflow CX API create intent failed: ${err && err.message}`)
+          throw new Error(await describeError(err, 'Dialogflow CX API create intent failed', container.pluginInstance.sessionOpts))
         }
         status(`Writing to intent "${intent}" succesful. Created with ${newUtterances.length} utterances`)
       } else {
@@ -892,7 +892,7 @@ const exportDialogflowCXIntents = async ({ caps = {}, deleteOldUtterances }, { u
               intent: oldStruct
             })
           } catch (err) {
-            throw new Error(`Dialogflow CX API update intent failed: ${err && err.message}`)
+            throw new Error(await describeError(err, 'Dialogflow CX API update intent failed', container.pluginInstance.sessionOpts))
           }
           status(`Writing to intent "${intent}" succesful. Added ${writeUtterances.length} utterances, deleted ${deleteUtterances.length} utterances`)
         } else {

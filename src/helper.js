@@ -1,6 +1,54 @@
 const debug = require('debug')('botium-connector-dialogflowcx-helper')
 
+const { GoogleAuth } = require('google-auth-library')
+
 const { createOAuth2Client, validateOAuth2Caps } = require('./oauth2')
+
+const GRPC_UNAUTHENTICATED = 16
+
+const GRPC_ERROR_HINTS = {
+  4: 'request timed out',
+  5: 'project, agent or location not found, please check the project id, agent id and location',
+  7: 'permission denied, please check the access rights of the credentials',
+  14: 'service unavailable'
+}
+
+// requests a token with the same credentials as the client. Returns undefined if the token was granted,
+// the error message of the token endpoint if it was rejected, and null if the reason can not be determined
+const checkToken = async (sessionOpts = {}) => {
+  try {
+    if (sessionOpts.authClient) {
+      await sessionOpts.authClient.getAccessToken()
+    } else {
+      await new GoogleAuth({
+        credentials: sessionOpts.credentials,
+        scopes: ['https://www.googleapis.com/auth/cloud-platform']
+      }).getAccessToken()
+    }
+  } catch (err) {
+    debug(`Token check failed: ${err && err.message}`)
+    // the response is there only if the token endpoint answered
+    return (err && err.response && err.response.data && err.message) || null
+  }
+}
+
+module.exports.describeError = async (err, prefix, sessionOpts) => {
+  const message = err && err.message
+  if (err && err.code === GRPC_UNAUTHENTICATED) {
+    const tokenError = await checkToken(sessionOpts)
+    if (tokenError) {
+      return `${prefix}: authentication failed, please check that the credentials are still valid. Original error: ${tokenError}`
+    }
+    if (tokenError === null) {
+      return `${prefix}: authentication failed, and failed to retrieve the reason. Original error: ${message}`
+    }
+    return `${prefix}: request failed, the credentials are valid, the problem is elsewhere. Original error: ${message}`
+  }
+  if (err && GRPC_ERROR_HINTS[err.code]) {
+    return `${prefix}: ${GRPC_ERROR_HINTS[err.code]}. Original error: ${message}`
+  }
+  return `${prefix}: ${message}`
+}
 
 module.exports.countList = async (client, fnc, params = {}) => {
   let nextPageToken

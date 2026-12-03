@@ -5,6 +5,7 @@ const randomize = require('randomatic')
 const { BotDriver } = require('botium-core')
 const debug = require('debug')('botium-connector-dialogflowcx-intents')
 const Capabilities = require('./Capabilities')
+const { describeError } = require('./helper')
 const Path = require('path')
 const fs = require('fs')
 
@@ -77,7 +78,7 @@ const downloadChatbot = async ({ caps, googleCloudStorage, workdir }) => {
 
       return zipPath
     } catch (err) {
-      throw new Error(`Dialogflow CX API download current intents failed: ${err && err.message}`)
+      throw new Error(await describeError(err, 'Dialogflow CX API download current intents failed', container.pluginInstance.sessionOpts))
     }
   } finally {
     if (container) {

@@ -11,7 +11,7 @@ const debug = require('debug')('botium-connector-dialogflowcx')
 const { struct } = require('../structJson')
 const Capabilities = require('./Capabilities')
 const { pRateLimit } = require('p-ratelimit')
-const { getList, isCommandPage, targetCommand } = require('./helper')
+const { getList, isCommandPage, targetCommand, describeError } = require('./helper')
 const { validateOAuth2Caps, createOAuth2Client } = require('./oauth2')
 
 const Defaults = {
@@ -149,7 +149,7 @@ class BotiumConnectorDialogflowCX {
           }
         } catch (err) {
           debug(err)
-          throw new Error(`Cannot send welcome message "${_.isString(welcomeText) ? welcomeText : JSON.stringify(welcomeText)}" to dialogflow container: ${err.message}, request: ${JSON.stringify(request)}`)
+          throw new Error(await describeError(err, `Cannot send welcome message "${_.isString(welcomeText) ? welcomeText : JSON.stringify(welcomeText)}" to dialogflow container`, this.sessionOpts))
         }
       }
     }
@@ -235,9 +235,9 @@ class BotiumConnectorDialogflowCX {
     return this.sessionClient.detectIntent(request, this.detectIntentOpts)
       .then((responses) => {
         this._processDialogflowResponse(responses[0])
-      }).catch((err) => {
+      }).catch(async (err) => {
         debug(err)
-        throw new Error(`Cannot send message to dialogflow container: ${err.message}, request: ${JSON.stringify(request)}`)
+        throw new Error(await describeError(err, 'Cannot send message to dialogflow container', this.sessionOpts))
       })
   }
 
@@ -352,7 +352,7 @@ class BotiumConnectorDialogflowCX {
           }
         }
       } catch (err) {
-        throw new Error(`Dialogflow CX Get Metadata Query failed: ${err.message}`)
+        throw new Error(await describeError(err, 'Dialogflow CX Get Metadata Query failed', this.sessionOpts))
       }
     }
   }
